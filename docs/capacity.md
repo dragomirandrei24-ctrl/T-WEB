@@ -31,6 +31,21 @@ Testing was performed using `load-testing/load-test.js` against the Node.js/Expr
 
 *(Note: `load-testing/load-test.js` benchmarks catalog read endpoints; authenticated cart/checkout write throughput under the 85/10/5 workload mix is additionally bounded by `bcrypt` login cost and SQLite `IMMEDIATE` write serialization.)*
 
+### Comparative Verification Run (Secondary Hardware — Dragomir Bogdan)
+
+To avoid comparing raw RPS across different machines without hardware context, a second verification run of `node load-testing/load-test.js` was recorded separately:
+- **OS:** Windows 10 x64 (`win32 10.0.19045`)
+- **Runtime:** Node.js `v26.15.1`
+- **CPU / Memory:** Intel(R) Core(TM) i5-8400 CPU @ 2.80GHz (6 cores), 15.94 GB total RAM (5.95 GB free during test, load-generator RSS 65.5 MB)
+
+| Load Level | Virtual Users (VUs) | Duration | Target Endpoint | Total Requests | Throughput | p50 Latency | p95 Latency | p99 Latency | Error Rate |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Level 1: Baseline** | 10 VUs | 5s | `/api/products?page=1&limit=12` | 2,790 | 558.00 req/s | 17.36 ms | 23.09 ms | 27.90 ms | 0.00% |
+| **Level 2: Sustained Stress** | 40 VUs | 8s | `/api/products?page=1&limit=12` | 5,118 | 639.75 req/s | 62.23 ms | 79.87 ms | 84.61 ms | 0.00% |
+| **Level 3: Peak Spike Load** | 100 VUs | 5s | `/api/products?page=1&limit=12` | 3,397 | 679.40 req/s | 149.19 ms | 159.09 ms | 196.42 ms | 0.00% |
+
+On this hardware as well, error rate stays at `0.00%` across all 3 levels, `p95 <= 100ms` holds through 40 VUs (`79.87 ms`), and latency climbs above the 100 ms read SLO at 100 VUs (`159.09 ms`) due to single-connection SQLite serialization.
+
 ---
 
 ## 4. Sustainable Capacity Estimate

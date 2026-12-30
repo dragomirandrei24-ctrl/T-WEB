@@ -296,4 +296,62 @@ describe('EXT: Resilient External Integration & Fault Injection Tests', () => {
 
     assert.equal(first.fulfillmentId, second.fulfillmentId);
   });
+
+  test('Fault Injection: Retry-After header on HTTP 429 is capped at maxDelayMs', async () => {
+    requestHitCounter = 0;
+    const startedAt = Date.now();
+
+    // Simulator returns Retry-After: 1 (1000ms), but maxDelayMs is capped at 50ms
+    await assert.rejects(
+      async () => {
+        await client.requestWithRetry(
+          `${externalUrl}/supplier/fulfill`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-simulate-fault': '429'
+            },
+            body: JSON.stringify({ orderId: testOrder.id })
+          },
+          { maxRetries: 1, timeoutMs: 500, initialDelayMs: 20, maxDelayMs: 50 }
+        );
+      },
+      (err) => {
+        assert.equal(err.statusCode, 429);
+        return true;
+      }
+    );
+
+    const elapsedMs = Date.now() - startedAt;
+    assert.equal(requestHitCounter, 2);
+    assert(elapsedMs < 400, `Expected capped Retry-After delay (<400ms), got ${elapsedMs}ms`);
+  });
+
+  test('Fault Injection: Non-retryable HTTP 400 does NOT consume retry budget', async () => {
+    requestHitCounter = 0;
+
+    // Missing orderId triggers HTTP 400 Bad Request from /supplier/fulfill
+    await assert.rejects(
+      async () => {
+        await client.requestWithRetry(
+          `${externalUrl}/supplier/fulfill`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          },
+          { maxRetries: 3, timeoutMs: 500, initialDelayMs: 20, maxDelayMs: 100 }
+        );
+      },
+      (err) => {
+        assert.equal(err.statusCode, 400);
+        assert.equal(err.name, 'NonRetryableError');
+        return true;
+      }
+    );
+
+    // Must fail immediately on the 1st attempt without retrying
+    assert.equal(requestHitCounter, 1);
+  });
 });

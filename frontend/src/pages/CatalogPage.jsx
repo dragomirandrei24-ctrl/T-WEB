@@ -111,7 +111,13 @@ export function CatalogPage({ onOpenAuth }) {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (minPrice && maxPrice && parseFloat(minPrice) > parseFloat(maxPrice)) {
+    const parsedMin = minPrice ? parseFloat(minPrice) : null;
+    const parsedMax = maxPrice ? parseFloat(maxPrice) : null;
+    if ((parsedMin !== null && parsedMin < 0) || (parsedMax !== null && parsedMax < 0)) {
+      setError('Prices cannot be negative.');
+      return;
+    }
+    if (parsedMin !== null && parsedMax !== null && parsedMin > parsedMax) {
       setError('Minimum price cannot exceed maximum price.');
       return;
     }
@@ -231,9 +237,12 @@ export function CatalogPage({ onOpenAuth }) {
 
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <div style={{ flex: 1 }}>
-              <label className="form-label">Min $</label>
+              <label className="form-label" htmlFor="catalog-min-price">Min $</label>
               <input
+                id="catalog-min-price"
                 type="number"
+                min="0"
+                step="0.01"
                 className="form-control"
                 placeholder="0"
                 value={minPrice}
@@ -241,9 +250,12 @@ export function CatalogPage({ onOpenAuth }) {
               />
             </div>
             <div style={{ flex: 1 }}>
-              <label className="form-label">Max $</label>
+              <label className="form-label" htmlFor="catalog-max-price">Max $</label>
               <input
+                id="catalog-max-price"
                 type="number"
+                min="0"
+                step="0.01"
                 className="form-control"
                 placeholder="500"
                 value={maxPrice}
