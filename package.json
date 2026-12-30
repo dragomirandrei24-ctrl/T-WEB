@@ -1,0 +1,19 @@
+{
+  "name": "marketplace-platform-root",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start-all.js",
+    "stop": "node scripts/stop-all.js",
+    "dev": "node scripts/start-all.js",
+    "install:all": "npm --prefix backend install && npm --prefix external-service install && npm --prefix frontend install",
+    "seed": "npm --prefix backend run seed",
+    "start:backend": "npm --prefix backend start",
+    "start:external": "npm --prefix external-service start",
+    "start:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test",
+    "test:coverage": "npm --prefix backend run test:coverage"
+  }
+}
